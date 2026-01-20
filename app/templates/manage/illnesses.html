@@ -1,0 +1,139 @@
+{% extends "layouts/base.html" %}
+
+{% block title %}Manage Illnesses{% endblock %}
+
+{% block content %}
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-800">Manage Illnesses</h1>
+    <button class="btn btn-sm btn-primary shadow-sm" data-toggle="modal" data-target="#addIllnessModal">
+        <i class="fas fa-plus fa-sm text-white-50"></i> Add New Illness
+    </button>
+</div>
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">Illness Categories</h6>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-bordered" id="dataTable" width="100%" cellspacing="0">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Icon</th>
+                        <th>Name (EN)</th>
+                        <th>Name (KH)</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for illness in illnesses %}
+                    <tr>
+                        <td>{{ illness.id }}</td>
+                        <td><i class="{{ illness.icon_class }}"></i></td>
+                        <td>{{ illness.name_en }}</td>
+                        <td>{{ illness.name_kh }}</td>
+                        <td>
+                            <button class="btn btn-warning btn-circle btn-sm" data-toggle="modal" data-target="#editIllnessModal{{ illness.id }}">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn btn-danger btn-circle btn-sm" 
+                                    onclick="confirmDelete(this.dataset.url, this.dataset.title, this.dataset.text)"
+                                    data-url="{{ url_for('manage.delete_illness', id=illness.id) }}"
+                                    data-title="Delete Illness?"
+                                    data-text="This will permanently remove the illness and its rules.">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+
+                    <!-- Edit Illness Modal-->
+                    <div class="modal fade" id="editIllnessModal{{ illness.id }}" tabindex="-1" role="dialog" aria-hidden="true">
+                        <div class="modal-dialog" role="document">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h5 class="modal-title">Edit Illness</h5>
+                                    <button class="close" type="button" data-dismiss="modal" aria-label="Close">
+                                        <span aria-hidden="true">×</span>
+                                    </button>
+                                </div>
+                                <form method="POST" action="{{ url_for('manage.edit_illness', id=illness.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <div class="modal-body">
+                                        <div class="form-group">
+                                            <label>Illness Name (English)</label>
+                                            <input type="text" name="name_en" class="form-control" required value="{{ illness.name_en }}">
+                                        </div>
+                                        <div class="form-group">
+                                            <label>Illness Name (Khmer)</label>
+                                            <input type="text" name="name_kh" class="form-control" required value="{{ illness.name_kh }}">
+                                        </div>
+                                        <div class="form-group">
+                                            <label>FontAwesome Icon Class</label>
+                                            <input type="text" name="icon_class" class="form-control" value="{{ illness.icon_class }}">
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button class="btn btn-secondary" type="button" data-dismiss="modal">Cancel</button>
+                                        <button class="btn btn-primary" type="submit">Update Illness</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Add Illness Modal-->
+<div class="modal fade" id="addIllnessModal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="exampleModalLabel">Add New Illness</h5>
+                <button class="close" type="button" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">×</span>
+                </button>
+            </div>
+            <form method="POST" action="{{ url_for('manage.add_illness') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label>Illness Name (English)</label>
+                        <input type="text" name="name_en" class="form-control" required placeholder="e.g. Hypertension">
+                    </div>
+                    <div class="form-group">
+                        <label>Illness Name (Khmer)</label>
+                        <input type="text" name="name_kh" class="form-control" required placeholder="ឧទាហរណ៍៖ លើសឈាម">
+                    </div>
+                    <div class="form-group">
+                        <label>FontAwesome Icon Class</label>
+                        <input type="text" name="icon_class" class="form-control" placeholder="e.g. fas fa-heartbeat" value="fas fa-notes-medical">
+                        <small class="text-muted">Find icons at <a href="https://fontawesome.com/icons?d=gallery&m=free" target="_blank">fontawesome.com</a></small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" type="button" data-dismiss="modal">Cancel</button>
+                    <button class="btn btn-primary" type="submit">Save Illness</button>
+                </div>
+            </form>
+        </div>
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+<link href="{{ url_for('static', filename='vendor/datatables/dataTables.bootstrap4.min.css') }}" rel="stylesheet">
+<script src="{{ url_for('static', filename='vendor/datatables/jquery.dataTables.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/datatables/dataTables.bootstrap4.min.js') }}"></script>
+<script>
+    $(document).ready(function() {
+        $('#dataTable').DataTable({
+            "pageLength": 5,
+            "lengthMenu": [5, 10, 25, 50]
+        });
+    });
+</script>
+{% endblock %}

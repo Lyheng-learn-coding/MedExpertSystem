@@ -1,0 +1,216 @@
+{% extends "layouts/base.html" %} {% block title %}Diagnosis Wizard{% endblock
+%} {% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8 col-md-10">
+    <div class="card shadow mb-4">
+      <div class="card-body p-5">
+        <form
+          id="diagnosisForm"
+          method="POST"
+          action="{% if illness %}{{ url_for('diagnosis.diagnose', category_id=illness.id) }}{% else %}{{ url_for('diagnosis.diagnose') }}{% endif %}"
+        >
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+          <!-- Progress Bar -->
+          <div class="mb-5">
+            <div class="progress" style="height: 20px">
+              <div
+                id="progressBar"
+                class="progress-bar bg-primary"
+                role="progressbar"
+                style="width: 0%"
+                aria-valuenow="0"
+                aria-valuemin="0"
+                aria-valuemax="100"
+              >
+                0%
+              </div>
+            </div>
+          </div>
+
+          <!-- Questions Container -->
+          <div id="questionsContainer">
+            <!-- Step 0: Patient Profile -->
+            <div class="question-step" data-step="profile">
+              <div class="text-center mb-5">
+                <h2 class="h3 text-gray-900 font-weight-bold mb-4">
+                  ព័ត៍មានរបស់អ្នកជម្ងឺ
+                </h2>
+                <p class="text-muted">
+                  សូមបំពេញព័ត៍មានរបស់អ្នកដើម្បីចាប់ផ្ដើមប្រព័ន្ធ
+                </p>
+              </div>
+              <div class="row">
+                <div class="col-md-12 form-group mb-4">
+                  <label class="small font-weight-bold">ឈ្មោះពេញ</label>
+                  <input
+                    type="text"
+                    name="patient_name"
+                    id="patientNameInput"
+                    class="form-control form-control-lg rounded-pill"
+                    placeholder="បំពេញឈ្មោះ"
+                    required
+                  />
+                </div>
+                <div class="col-md-6 form-group mb-4">
+                  <label class="small font-weight-bold">អាយុ</label>
+                  <input
+                    type="number"
+                    name="patient_age"
+                    id="patientAgeInput"
+                    class="form-control form-control-lg rounded-pill"
+                    placeholder="បំពេញអាយុ"
+                    required
+                  />
+                </div>
+                <div class="col-md-6 form-group mb-5">
+                  <label class="small font-weight-bold">ភេទ</label>
+                  <select
+                    name="patient_gender"
+                    id="patientGenderInput"
+                    class="form-control form-control-lg rounded-pill"
+                    style="height: calc(1.5 em + 1rem + 2px)"
+                    required
+                  >
+                    <option value="Male">ប្រុស</option>
+                    <option value="Female">ស្រី</option>
+                    <option value="Other">ផ្សេងទៀត</option>
+                  </select>
+                </div>
+              </div>
+              <div class="text-center">
+                <button
+                  type="button"
+                  class="btn btn-primary btn-lg px-5 rounded-pill"
+                  id="startWizardBtn"
+                >
+                  ចាប់ផ្ដើមប្រព័ន្ធ<i class="fas fa-arrow-right ml-2"></i>
+                </button>
+              </div>
+            </div>
+
+            {% for symptom in symptoms %}
+            <div class="question-step d-none" data-step="{{ loop.index }}">
+              <div class="text-center mb-5">
+                <h2 class="h2 mb-5 font-weight-bold">
+                  {{ symptom.symptom_kh }}
+                </h2>
+                <p class="text-gray-700">{{ symptom.symptom_en }}</p>
+              </div>
+              <div class="row justify-content-center">
+                <div class="col-md-5 mb-3">
+                  <button
+                    type="button"
+                    class="btn btn-success btn-lg btn-block rounded-pill py-3 btn-answer"
+                    data-answer="yes"
+                    data-id="{{ symptom.id }}"
+                  >
+                    <i class="fas fa-check mr-2"></i> YES
+                  </button>
+                </div>
+                <div class="col-md-5 mb-3">
+                  <button
+                    type="button"
+                    class="btn btn-danger btn-lg btn-block rounded-pill py-3 btn-answer"
+                    data-answer="no"
+                    data-id="{{ symptom.id }}"
+                  >
+                    <i class="fas fa-times mr-2"></i> NO
+                  </button>
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+
+          <!-- Hidden Inputs for selected symptoms -->
+          <div id="hiddenInputs"></div>
+
+          <!-- Final Submission Step -->
+          <div id="finalStep" class="text-center d-none">
+            <h2 class="h3 text-gray-900 font-weight-bold mb-4">
+              Questions Complete
+            </h2>
+            <p class="mb-4">Click below to see your diagnostic assessment.</p>
+            <button
+              type="submit"
+              class="btn btn-primary btn-lg px-5 rounded-pill"
+            >
+              View Results
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %} {% block extra_js %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const steps = document.querySelectorAll(".question-step");
+    const progressBar = document.getElementById("progressBar");
+    const finalStep = document.getElementById("finalStep");
+    const hiddenInputs = document.getElementById("hiddenInputs");
+    const startBtn = document.getElementById("startWizardBtn");
+    const nameInput = document.getElementById("patientNameInput");
+    let currentStep = 0;
+
+    function showStep(index) {
+      steps.forEach((s) => s.classList.add("d-none"));
+      if (index < steps.length) {
+        steps[index].classList.remove("d-none");
+        // Calculate progress: current index / total question steps (excluding the name step)
+        const progress = Math.round((index / (steps.length - 1)) * 100);
+        if (index > 0) {
+          // Only show progress after name step
+          progressBar.style.width = progress + "%";
+          progressBar.textContent = progress + "%";
+        }
+      } else {
+        progressBar.style.width = "100%";
+        progressBar.textContent = "100%";
+        finalStep.classList.remove("d-none");
+      }
+    }
+
+    if (startBtn) {
+      startBtn.addEventListener("click", function () {
+        const name = document.getElementById("patientNameInput").value.trim();
+        const age = document.getElementById("patientAgeInput").value.trim();
+
+        if (name === "" || age === "") {
+          Swal.fire("ព័ត៍មានមិនទាន់បំពេញគ្រប់គ្រាន់", "សូមបំពេញ", "info");
+          return;
+        }
+        currentStep++;
+        showStep(currentStep);
+      });
+    }
+
+    document.querySelectorAll(".btn-answer").forEach((btn) => {
+      btn.addEventListener("click", function () {
+        const answer = this.getAttribute("data-answer");
+        const symptomId = this.getAttribute("data-id");
+
+        if (answer === "yes") {
+          const input = document.createElement("input");
+          input.type = "hidden";
+          input.name = "symptoms";
+          input.value = symptomId;
+          hiddenInputs.appendChild(input);
+        }
+
+        currentStep++;
+        showStep(currentStep);
+      });
+    });
+
+    if (steps.length > 0) {
+      showStep(0);
+    } else {
+      document.getElementById("questionsContainer").innerHTML =
+        '<div class="text-center">No symptoms found in database.</div>';
+    }
+  });
+</script>
+{% endblock %}

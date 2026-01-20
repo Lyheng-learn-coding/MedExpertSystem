@@ -1,0 +1,96 @@
+{% extends "layouts/base.html" %} {% block title %}Diagnosis Result{% endblock
+%} {% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card shadow mb-4">
+      <div class="card-header py-3 bg-primary">
+        <h6 class="m-0 font-weight-bold text-white text-center">
+          Diagnostic Assessment
+        </h6>
+      </div>
+      <div class="card-body text-center p-5">
+        {% if result %}
+        <div class="mb-4">
+          <p class="text-primary font-weight-bold mb-0">
+            Diagnosis for: {{ patient_name }}
+          </p>
+          <p class="text-muted small">
+            Age: {{ patient_age }} | Gender: {{ patient_gender }}
+          </p>
+        </div>
+        <h1 class="display-4 font-weight-bold text-gray-800 mb-4">
+          {{ result.illness_name_en }}
+        </h1>
+        <h2 class="h4 text-muted mb-4">{{ result.illness_name_kh }}</h2>
+
+        <div class="mb-4">
+          <span
+            class="badge badge-pill {% if result.risk_level == 'High' %}badge-danger{% elif result.risk_level == 'Medium' %}badge-warning{% else %}badge-success{% endif %} px-4 py-2"
+            style="font-size: 1.2rem"
+          >
+            {{ result.risk_level }} Risk
+          </span>
+        </div>
+
+        <div class="progress mb-4" style="height: 30px">
+          <div
+            class="progress-bar {% if result.risk_level == 'High' %}bg-danger{% elif result.risk_level == 'Medium' %}bg-warning{% else %}bg-success{% endif %}"
+            role="progressbar"
+            data-width="{{ result.score * 100 }}%"
+            aria-valuenow="{{ result.score * 100 }}"
+            aria-valuemin="0"
+            aria-valuemax="100"
+          >
+            <span class="font-weight-bold"
+              >Symptom Match: {{ (result.score * 100)|int }}%</span
+            >
+          </div>
+        </div>
+
+        <hr />
+        <p class="text-left mt-4"><strong>Recommendation:</strong></p>
+        <div class="alert alert-info text-left">
+          {% if result.risk_level == 'High' %}
+          ការធ្វើរោគវិនិច្ឆ័យជម្ងឺរបស់អ្នកស្ថិតក្នុងហានិភ័យ​ ហានិភ័យខ្ពស់ {{
+          result.illness_name_en }}. សូមពិគ្រោះជាមួយគ្រូពេទ្យជំនាញជាបន្ទាន់។ {%
+          elif result.risk_level == 'Medium' %} រោគសញ្ញាបង្ហាញពីហានិភ័យមធ្យម។
+          យើងសូមណែនាំឱ្យកំណត់ពេលណាត់ជួបជាមួយគ្រូពេទ្យ
+          ដើម្បីពិភាក្សាកាន់តែលម្អិតឫផ្សំថ្នាំលេប។ {% else %}
+          កម្រិតហានិភ័យរបស់អ្នកទាប​។ ទោះយ៉ាងណាក៏ដោយ
+          ប្រសិនបើរោគសញ្ញានៅតែបន្តកើតមាន
+          សូមស្វែងរកការណែនាំពីអ្នកជំនាញឫពិភាក្សាជាមួយគ្រូពេទ្យ។ {% endif %}
+        </div>
+
+        {% else %}
+        <h2 class="text-danger">No Diagnosis Possible</h2>
+        <p>
+          Insufficient symptoms matched any known illnesses in our database.
+        </p>
+        {% endif %}
+
+        <div class="mt-5">
+          <a
+            href="{{ url_for('index') }}"
+            class="btn btn-primary rounded-pill px-4"
+            >Back to Dashboard</a
+          >
+          <a
+            href="{{ url_for('diagnosis.history') }}"
+            class="btn btn-outline-secondary rounded-pill px-4"
+            >View History</a
+          >
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %} {% block extra_js %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const progressBar = document.querySelector(".progress-bar");
+    if (progressBar && progressBar.dataset.width) {
+      progressBar.style.width = progressBar.dataset.width;
+    }
+  });
+</script>
+{% endblock %}

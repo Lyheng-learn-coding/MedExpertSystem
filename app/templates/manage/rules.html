@@ -1,0 +1,154 @@
+{% extends "layouts/base.html" %}
+
+{% block title %}Manage Rules{% endblock %}
+
+{% block content %}
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-800">Inference Engine Rules</h1>
+    <button class="btn btn-sm btn-primary shadow-sm" data-toggle="modal" data-target="#addRuleModal">
+        <i class="fas fa-plus fa-sm text-white-50"></i> Create New Rule
+    </button>
+</div>
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">Rules (Weight Mapping)</h6>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-bordered" id="dataTable" width="100%" cellspacing="0">
+                <thead>
+                    <tr>
+                        <th>Illness</th>
+                        <th>Symptom Question</th>
+                        <th>Weight</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rule in rules %}
+                    <tr>
+                        <td>{{ rule.illness.name_en }}</td>
+                        <td>{{ rule.symptom.symptom_en }}</td>
+                        <td>{{ rule.weight }}</td>
+                        <td>
+                            <button class="btn btn-warning btn-circle btn-sm" data-toggle="modal" data-target="#editRuleModal{{ rule.id }}">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn btn-danger btn-circle btn-sm" 
+                                    onclick="confirmDelete(this.dataset.url, this.dataset.title, this.dataset.text)"
+                                    data-url="{{ url_for('manage.delete_rule', id=rule.id) }}"
+                                    data-title="Delete Rule?"
+                                    data-text="This will unmap this symptom from the illness.">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+
+                    <!-- Edit Rule Modal-->
+                    <div class="modal fade" id="editRuleModal{{ rule.id }}" tabindex="-1" role="dialog" aria-hidden="true">
+                        <div class="modal-dialog" role="document">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h5 class="modal-title">Edit Rule</h5>
+                                    <button class="close" type="button" data-dismiss="modal" aria-label="Close">
+                                        <span aria-hidden="true">×</span>
+                                    </button>
+                                </div>
+                                <form method="POST" action="{{ url_for('manage.edit_rule', id=rule.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <div class="modal-body">
+                                        <div class="form-group">
+                                            <label>Select Illness</label>
+                                            <select name="illness_id" class="form-control" required>
+                                                {% for ill in illnesses %}
+                                                <option value="{{ ill.id }}" {% if ill.id == rule.illness_id %}selected{% endif %}>{{ ill.name_en }} ({{ ill.name_kh }})</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                        <div class="form-group">
+                                            <label>Select Symptom Question</label>
+                                            <select name="symptom_id" class="form-control" required>
+                                                {% for sym in symptoms %}
+                                                <option value="{{ sym.id }}" {% if sym.id == rule.symptom_id %}selected{% endif %}>{{ sym.symptom_en }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                        <div class="form-group">
+                                            <label>Assign Weight</label>
+                                            <input type="number" name="weight" step="0.1" min="0.1" class="form-control" required value="{{ rule.weight }}">
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button class="btn btn-secondary" type="button" data-dismiss="modal">Cancel</button>
+                                        <button class="btn btn-primary" type="submit">Update Rule</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Add Rule Modal-->
+<div class="modal fade" id="addRuleModal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="exampleModalLabel">Map Symptom to Illness</h5>
+                <button class="close" type="button" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">×</span>
+                </button>
+            </div>
+            <form method="POST" action="{{ url_for('manage.add_rule') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label>Select Illness</label>
+                        <select name="illness_id" class="form-control" required>
+                            {% for ill in illnesses %}
+                            <option value="{{ ill.id }}">{{ ill.name_en }} ({{ ill.name_kh }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Select Symptom Question</label>
+                        <select name="symptom_id" class="form-control" required>
+                            {% for sym in symptoms %}
+                            <option value="{{ sym.id }}">{{ sym.symptom_en }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Assign Weight</label>
+                        <input type="number" name="weight" step="0.1" min="0.1" class="form-control" required value="5">
+                        <small class="text-muted">Higher weight means the symptom is more critical for this illness.</small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" type="button" data-dismiss="modal">Cancel</button>
+                    <button class="btn btn-primary" type="submit">Save Rule</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<link href="{{ url_for('static', filename='vendor/datatables/dataTables.bootstrap4.min.css') }}" rel="stylesheet">
+<script src="{{ url_for('static', filename='vendor/datatables/jquery.dataTables.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/datatables/dataTables.bootstrap4.min.js') }}"></script>
+<script>
+    $(document).ready(function() {
+        $('#dataTable').DataTable({
+            "pageLength": 5,
+            "lengthMenu": [5, 10, 25, 50]
+        });
+    });
+</script>
+{% endblock %} 

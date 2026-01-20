@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venvUser/
+.venv/
+venv/
+env/
+
+# Databases
+# We are NOT ignoring the database folder because the team needs data_dump.sql
+# *.sql 
+
+# Environments
+.env
+
+# IDEs
+.vscode/
+.idea/
+
+# Node
+node_modules/
+dist/
+build/

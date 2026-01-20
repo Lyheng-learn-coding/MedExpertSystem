@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, shrink-to-fit=no"
+    />
+    <title>MedExpert - {% block title %}{% endblock %}</title>
+    <link
+      rel="shortcut icon"
+      href="{{ url_for('static', filename='img/expert_system_icon.jpg') }}"
+      type="image/x-icon"
+    />
+
+    <!-- Custom fonts for this template-->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Battambang:wght@100;300;400;700;900&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="{{ url_for('static', filename='vendor/fontawesome-free/css/all.min.css') }}"
+      rel="stylesheet"
+      type="text/css"
+    />
+    <link
+      href="https://fonts.googleapis.com/css?family=Nunito:200,200i,300,300i,400,400i,600,600i,700,700i,800,800i,900,900i"
+      rel="stylesheet"
+    />
+
+    <!-- Custom styles for this template-->
+    <link
+      href="{{ url_for('static', filename='css/sb-admin-2.min.css') }}"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+      body {
+        font-family: "Battambang", system-ui !important;
+      }
+      /* Ensure active sidebar items are high contrast white */
+      .sidebar-dark .nav-item.active .nav-link,
+      .sidebar-dark .nav-item.active .nav-link i {
+        color: #fff !important;
+        font-weight: 700 !important;
+      }
+    </style>
+    {% block extra_css %}{% endblock %}
+  </head>
+
+  <body id="page-top">
+    <!-- Page Wrapper -->
+    <div id="wrapper">
+      <!-- Sidebar -->
+      <ul
+        class="navbar-nav bg-gradient-primary sidebar sidebar-dark accordion"
+        id="accordionSidebar"
+      >
+        <!-- Sidebar - Brand -->
+        <a
+          class="sidebar-brand d-flex align-items-center justify-content-center"
+          href="{{ url_for('index') }}"
+        >
+          <div class="sidebar-brand-icon rotate-n-15">
+            <i class="fas fa-user-md"></i>
+          </div>
+          <div class="sidebar-brand-text mx-3">
+            MedExpert ប្រព័ន្ធ៍វិនិច្ផ័យ
+          </div>
+        </a>
+
+        <!-- Divider -->
+        <hr class="sidebar-divider my-0" />
+
+        <!-- Nav Item - Dashboard -->
+        <li
+          class="nav-item {% if request.endpoint == 'index' %}active{% endif %}"
+        >
+          <a class="nav-link" href="{{ url_for('index') }}">
+            <i class="fas fa-fw fa-tachometer-alt"></i>
+            <span>ផ្ទាំង Dashboard</span></a
+          >
+        </li>
+
+        <!-- Nav Item - History -->
+        <li
+          class="nav-item {% if request.endpoint == 'diagnosis.history' %}active{% endif %}"
+        >
+          <a class="nav-link" href="{{ url_for('diagnosis.history') }}">
+            <i class="fas fa-fw fa-history"></i>
+            <span>ប្រវត្តិ</span></a
+          >
+        </li>
+
+        <!-- Divider -->
+        <hr class="sidebar-divider" />
+
+        {% if current_user.is_authenticated and current_user.is_admin %}
+        <!-- Heading -->
+        <div class="sidebar-heading" style="color: white; font-size: 1.2rem">
+          Admin
+        </div>
+
+        <!-- Nav Item - Manage Data -->
+        <li
+          class="nav-item {% if request.endpoint == 'manage.list_rules' %}active{% endif %}"
+        >
+          <a class="nav-link" href="{{ url_for('manage.list_rules') }}">
+            <i class="fas fa-fw fa-database"></i>
+            <span>គ្រប់គ្រង Rules</span></a
+          >
+        </li>
+        <li
+          class="nav-item {% if request.endpoint == 'manage.list_illnesses' %}active{% endif %}"
+        >
+          <a class="nav-link" href="{{ url_for('manage.list_illnesses') }}">
+            <i class="fas fa-fw fa-pills"></i>
+            <span> គ្រប់គ្រង​ជម្ងឺ</span></a
+          >
+        </li>
+        <li
+          class="nav-item {% if request.endpoint == 'manage.list_symptoms' %}active{% endif %}"
+        >
+          <a class="nav-link" href="{{ url_for('manage.list_symptoms') }}">
+            <i class="fas fa-fw fa-clipboard-list"></i>
+            <span>គ្រប់គ្រងការវិនិច្ផ័យ</span></a
+          >
+        </li>
+
+        <!-- Divider -->
+        <hr class="sidebar-divider d-none d-md-block" />
+        {% endif %}
+
+        <!-- Sidebar Toggler (Sidebar) -->
+        <div class="text-center d-none d-md-inline">
+          <button class="rounded-circle border-0" id="sidebarToggle"></button>
+        </div>
+      </ul>
+      <!-- End of Sidebar -->
+
+      <!-- Content Wrapper -->
+      <div id="content-wrapper" class="d-flex flex-column">
+        <!-- Main Content -->
+        <div id="content">
+          <!-- Topbar -->
+          <nav
+            class="navbar navbar-expand navbar-light bg-white topbar mb-4 static-top shadow"
+          >
+            <!-- Sidebar Toggle (Topbar) -->
+            <button
+              id="sidebarToggleTop"
+              class="btn btn-link d-md-none rounded-circle mr-3"
+            >
+              <i class="fa fa-bars"></i>
+            </button>
+
+            <!-- Topbar Navbar -->
+            <ul class="navbar-nav ml-auto">
+              <div class="topbar-divider d-none d-sm-block"></div>
+              <!-- Nav Item - User Information -->
+              <li class="nav-item dropdown no-arrow">
+                {% if current_user.is_authenticated %}
+                <a
+                  class="nav-link dropdown-toggle"
+                  href="#"
+                  id="userDropdown"
+                  role="button"
+                  data-toggle="dropdown"
+                  aria-haspopup="true"
+                  aria-expanded="false"
+                >
+                  <span class="mr-2 d-none d-lg-inline text-gray-600 small"
+                    >{{ current_user.full_name }}</span
+                  >
+                  <img
+                    class="img-profile rounded-circle"
+                    src="{{ url_for('static', filename='img/undraw_profile.svg') }}"
+                  />
+                </a>
+                <!-- Dropdown - User Information -->
+                <div
+                  class="dropdown-menu dropdown-menu-right shadow animated--grow-in"
+                  aria-labelledby="userDropdown"
+                >
+                  <a class="dropdown-item" href="{{ url_for('user.logout') }}">
+                    <i
+                      class="fas fa-sign-out-alt fa-sm fa-fw mr-2 text-gray-400"
+                    ></i>
+                    Logout
+                  </a>
+                </div>
+                {% else %}
+                <a
+                  class="nav-link text-primary font-weight-bold"
+                  href="{{ url_for('user.login') }}"
+                  >Login</a
+                >
+                {% endif %}
+              </li>
+            </ul>
+          </nav>
+          <!-- End of Topbar -->
+
+          <!-- Begin Page Content -->
+          <div class="container-fluid">
+            <!-- Flash Messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %} {%
+            if messages %} {% for category, message in messages %}
+            <div
+              class="alert alert-{{ category }} alert-dismissible fade show"
+              role="alert"
+            >
+              {{ message }}
+              <button
+                type="button"
+                class="close"
+                data-dismiss="alert"
+                aria-label="Close"
+              >
+                <span aria-hidden="true">&times;</span>
+              </button>
+            </div>
+            {% endfor %} {% endif %} {% endwith %} {% block content %}{%
+            endblock %}
+          </div>
+          <!-- /.container-fluid -->
+        </div>
+        <!-- End of Main Content -->
+
+        <!-- Footer -->
+        <footer class="sticky-footer bg-white">
+          <div class="container my-auto">
+            <div class="copyright text-center my-auto">
+              <span
+                >Copyright &copy; MedExpert System
+                <script>
+                  document.write(new Date().getFullYear());
+                </script></span
+              >
+            </div>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <!-- Scroll to Top Button-->
+    <a class="scroll-to-top rounded" href="#page-top">
+      <i class="fas fa-angle-up"></i>
+    </a>
+
+    <!-- Bootstrap core JavaScript-->
+    <script src="{{ url_for('static', filename='vendor/jquery/jquery.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='vendor/jquery-easing/jquery.easing.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/sb-admin-2.min.js') }}"></script>
+    <script>
+      function confirmDelete(
+        url,
+        title = "Are you sure?",
+        text = "You won't be able to revert this!"
+      ) {
+        Swal.fire({
+          title: title,
+          text: text,
+          icon: "warning",
+          showCancelButton: true,
+          confirmButtonColor: "#d33",
+          cancelButtonColor: "#3085d6",
+          confirmButtonText: "Yes, delete it!",
+          cancelButtonText: "Cancel",
+        }).then((result) => {
+          if (result.isConfirmed) {
+            window.location.href = url;
+          }
+        });
+      }
+    </script>
+    {% block extra_js %}{% endblock %}
+  </body>
+</html>

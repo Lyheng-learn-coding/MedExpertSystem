@@ -1,0 +1,284 @@
+{% extends "layouts/base.html" %} {% block title %}Dashboard{% endblock %} {%
+block extra_css %}
+<style>
+  .medical-card {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    cursor: pointer;
+    text-decoration: none !important;
+    color: inherit !important;
+    border: 2px solid transparent;
+  }
+  .medical-card:hover {
+    transform: scale(1.05);
+    border-color: #4e73df !important;
+    box-shadow: 0 0.5rem 1rem rgba(78, 115, 223, 0.25) !important;
+    z-index: 10;
+  }
+  .medical-card i {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+  }
+</style>
+{% endblock %} {% block content %}
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+  <h1 class="h3 mb-0 text-gray-800">ផ្ទាំងគ្រប់គ្រងប្រព័ន្ធ</h1>
+</div>
+
+<!-- Content Row - Summary Cards -->
+<div class="row">
+  <!-- Card 1: Total Diagnoses -->
+  <div class="col-xl-3 col-md-6 mb-4">
+    <div class="card border-left-primary shadow h-100 py-2">
+      <div class="card-body">
+        <div class="row no-gutters align-items-center">
+          <div class="col mr-2">
+            <div
+              class="text-xs font-weight-bold text-primary text-uppercase mb-1"
+              style="font-size: 1rem"
+            >
+              ការធ្វើរោគវិនិច្ឆ័យសរុប
+            </div>
+            <div class="h5 mb-0 font-weight-bold text-gray-800">
+              {{ stats.total_diagnoses }}
+            </div>
+          </div>
+          <div class="col-auto">
+            <i class="fas fa-file-medical-alt fa-2x text-gray-300"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card 2: High Risk Alerts -->
+  <div class="col-xl-3 col-md-6 mb-4">
+    <div class="card border-left-danger shadow h-100 py-2">
+      <div class="card-body">
+        <div class="row no-gutters align-items-center">
+          <div class="col mr-2">
+            <div
+              class="text-xs font-weight-bold text-danger text-uppercase mb-1"
+              style="font-size: 1rem"
+            >
+              ការជូនដំណឹងហានិភ័យខ្ពស់ (High Risk)
+            </div>
+            <div class="h5 mb-0 font-weight-bold text-gray-800">
+              {{ stats.high_risk }}
+            </div>
+          </div>
+          <div class="col-auto">
+            <i class="fas fa-exclamation-triangle fa-2x text-gray-300"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card 3: Symptoms Tracked -->
+  <div class="col-xl-3 col-md-6 mb-4">
+    <div class="card border-left-info shadow h-100 py-2">
+      <div class="card-body">
+        <div class="row no-gutters align-items-center">
+          <div class="col mr-2">
+            <div
+              class="text-xs font-weight-bold text-info text-uppercase mb-1"
+              style="font-size: 1rem"
+            >
+              រោគសញ្ញាដែលបានកត់ត្រា
+            </div>
+            <div class="h5 mb-0 font-weight-bold text-gray-800">
+              {{ stats.total_symptoms }}
+            </div>
+          </div>
+          <div class="col-auto">
+            <i class="fas fa-clipboard-list fa-2x text-gray-300"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card 4: System Status -->
+  <div class="col-xl-3 col-md-6 mb-4">
+    <div class="card border-left-success shadow h-100 py-2">
+      <div class="card-body">
+        <div class="row no-gutters align-items-center">
+          <div class="col mr-2">
+            <div
+              class="text-xs font-weight-bold text-success text-uppercase mb-1"
+              style="font-size: 1rem"
+            >
+              Categories (ជម្ងឺ)
+            </div>
+            <div class="h5 mb-0 font-weight-bold text-gray-800">
+              {{ stats.total_illnesses }}
+            </div>
+          </div>
+          <div class="col-auto">
+            <i class="fas fa-pills fa-2x text-gray-300"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Content Row - Charts -->
+<div class="row">
+  <!-- Area Chart: Illness Distribution -->
+  <div class="col-xl-8 col-lg-7">
+    <div class="card shadow mb-4">
+      <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+        <h6 class="m-0 font-weight-bold text-primary">ការបែងចែកជម្ងឺ (Illness Distribution)</h6>
+      </div>
+      <div class="card-body">
+        <div id="chartDataContainer" 
+             data-labels='{{ chart_labels|tojson }}'
+             data-counts='{{ chart_counts|tojson }}'
+             data-risks='{{ risk_counts|tojson }}'
+             style="display: none;"></div>
+        <div class="chart-area" style="height: 320px;">
+          <canvas id="illnessBarChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pie Chart: Risk Level -->
+  <div class="col-xl-4 col-lg-5">
+    <div class="card shadow mb-4">
+      <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+        <h6 class="m-0 font-weight-bold text-primary">កម្រិតហានិភ័យ (Risk Analysis)</h6>
+      </div>
+      <div class="card-body">
+        <div class="chart-pie pt-4 pb-2" style="height: 300px;">
+          <canvas id="riskPieChart"></canvas>
+        </div>
+        <div class="mt-4 text-center small">
+          <span class="mr-2"> <i class="fas fa-circle text-success"></i> Low </span>
+          <span class="mr-2"> <i class="fas fa-circle text-warning"></i> Medium </span>
+          <span class="mr-2"> <i class="fas fa-circle text-danger"></i> High </span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Content Row - Medical Categories -->
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+  <h6 class="h5 mb-0 text-gray-800">ជ្រើសរើសជម្ងឺដែលអ្នកចង់វិនិច្ផ័យ</h6>
+</div>
+
+<div class="row">
+  {% for illness in illnesses %}
+  <div class="col-xl-4 col-md-6 mb-4">
+    <a
+      href="{{ url_for('diagnosis.diagnose', category_id=illness.id) }}"
+      class="card shadow h-100 py-4 medical-card border-left-primary"
+    >
+      <div class="card-body text-center">
+        <i class="{{ illness.icon_class }} text-primary"></i>
+        <h4 class="m-0 font-weight-bold text-gray-800">
+          {{ illness.name_en }}
+        </h4>
+        <p class="text-muted mt-2 small" style="font-size: 16px">
+          {{ illness.name_kh }}
+        </p>
+      </div>
+    </a>
+  </div>
+  {% else %}
+  <div class="col-12 text-center">
+    <p class="text-muted">
+      No illness categories added yet. Log in as Admin to add them.
+    </p>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %} 
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='vendor/chart.js/Chart.min.js') }}"></script>
+<script>
+  // Set new default font family and font color to mimic Bootstrap's default styling
+  Chart.defaults.global.defaultFontFamily = 'Nunito', '-apple-system,system-ui,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif';
+  Chart.defaults.global.defaultFontColor = '#858796';
+
+  // Get data from hidden container
+  const container = document.getElementById('chartDataContainer');
+  const labels = JSON.parse(container.getAttribute('data-labels'));
+  const counts = JSON.parse(container.getAttribute('data-counts'));
+  const risks = JSON.parse(container.getAttribute('data-risks'));
+
+  // 1. Bar Chart for Illnesses
+  var ctxBar = document.getElementById("illnessBarChart");
+  var myBarChart = new Chart(ctxBar, {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: "Diagnoses",
+        backgroundColor: "#4e73df",
+        hoverBackgroundColor: "#2e59d9",
+        borderColor: "#4e73df",
+        data: counts,
+      }],
+    },
+    options: {
+      maintainAspectRatio: false,
+      layout: { padding: { left: 10, right: 25, top: 25, bottom: 0 } },
+      scales: {
+        xAxes: [{ gridLines: { display: false, drawBorder: false } }],
+        yAxes: [{
+          ticks: { min: 0, stepSize: 1, maxTicksLimit: 5, padding: 10 },
+          gridLines: { color: "rgb(234, 236, 244)", zeroLineColor: "rgb(234, 236, 244)", drawBorder: false, borderDash: [2], zeroLineBorderDash: [2] }
+        }],
+      },
+      legend: { display: false },
+      tooltips: {
+        titleMarginBottom: 10,
+        titleFontColor: '#6e707e',
+        titleFontSize: 14,
+        backgroundColor: "rgb(255,255,255)",
+        bodyFontColor: "#858796",
+        borderColor: '#dddfeb',
+        borderWidth: 1,
+        xPadding: 15,
+        yPadding: 15,
+        displayColors: false,
+        caretPadding: 10,
+      },
+    }
+  });
+
+  // 2. Pie Chart for Risk Levels
+  var ctxPie = document.getElementById("riskPieChart");
+  var myPieChart = new Chart(ctxPie, {
+    type: 'doughnut',
+    data: {
+      labels: ["Low", "Medium", "High"],
+      datasets: [{
+        data: risks,
+        backgroundColor: ['#1cc88a', '#f6c23e', '#e74a3b'],
+        hoverBackgroundColor: ['#17a673', '#dda20a', '#be2617'],
+        hoverBorderColor: "rgba(234, 236, 244, 1)",
+      }],
+    },
+    options: {
+      maintainAspectRatio: false,
+      tooltips: {
+        backgroundColor: "rgb(255,255,255)",
+        bodyFontColor: "#858796",
+        borderColor: '#dddfeb',
+        borderWidth: 1,
+        xPadding: 15,
+        yPadding: 15,
+        displayColors: false,
+        caretPadding: 10,
+      },
+      legend: { display: false },
+      cutoutPercentage: 70,
+    },
+  });
+</script>
+{% endblock %}
